@@ -70,10 +70,9 @@ skips unchanged builds).
 ### uv2nix venvs: a green build proves installation, not importability
 
 `mkVirtualEnv` links wheels into a venv without importing anything, so
-a transitively broken import (`omlx`'s `webrtcvad` override guards
-against one) still builds clean. None of the seven uv2nix venv packages —
-`mergekit`, `mergekit-cuda`, `serena`, `honcho`, `whichllm`,
-`basic-memory`, `omlx` — has an import check yet; add
+a transitively broken import still builds clean. None of the six uv2nix
+venv packages — `mergekit`, `mergekit-cuda`, `serena`, `honcho`,
+`whichllm`, `basic-memory` — has an import check yet; add
 `doInstallCheck` per package as this regression class turns up.
 
 ## Site job / concurrency
