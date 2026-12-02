@@ -52,7 +52,7 @@ jobs:
 
   discover:
     name: "Discover changed packages"
-    runs-on: "ubuntu-latest"
+    runs-on: "blacksmith-2vcpu-ubuntu-2404"
     timeout-minutes: 10
 
     outputs:
@@ -203,7 +203,7 @@ jobs:
 
   aarch64-darwin:
     name: "${{ needs.discover.outputs.is_publish == 'true' && 'Publish' || 'Build' }} '${{ matrix.chunk.id }}' (aarch64-darwin)"
-    runs-on: "ubuntu-latest"
+    runs-on: "blacksmith-4vcpu-ubuntu-2404"
     timeout-minutes: 90
     needs: ["discover"]
     if: needs.discover.outputs.aarch64-darwin != '[]'
@@ -218,6 +218,26 @@ jobs:
         with:
           fetch-depth: 0
           filter: "blob:none"
+      - name: "Mount Nix store"
+        uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
+        with:
+          key: "${{ github.repository }}-nix-${{ github.job }}-${{ runner.arch }}-${{ matrix.chunk.id }}"
+          path: "/nix"
+          # Only main saves snapshots, so a PR run can never leave a
+          # broken store behind for everyone else.
+          commit: "${{ github.ref == 'refs/heads/main' }}"
+      # The sticky disk's post step unmounts /nix to save the snapshot, and
+      # the multi-user nix-daemon keeps the mount busy. Post steps run in
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
+      # trims the store: nothing else bounds its size, and a disk mounted on
+      # every run never reaches Blacksmith's 7-day eviction.
+      - name: "Stop nix-daemon before the snapshot"
+        if: runner.os == 'Linux'
+        uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
+        with:
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
       - name: "Setup Tailscale"
@@ -267,7 +287,7 @@ jobs:
 
   aarch64-linux:
     name: "${{ needs.discover.outputs.is_publish == 'true' && 'Publish' || 'Build' }} '${{ matrix.chunk.id }}' (aarch64-linux)"
-    runs-on: "ubuntu-latest"
+    runs-on: "blacksmith-4vcpu-ubuntu-2404"
     timeout-minutes: 90
     needs: ["discover"]
     if: needs.discover.outputs.aarch64-linux != '[]'
@@ -282,6 +302,26 @@ jobs:
         with:
           fetch-depth: 0
           filter: "blob:none"
+      - name: "Mount Nix store"
+        uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
+        with:
+          key: "${{ github.repository }}-nix-${{ github.job }}-${{ runner.arch }}-${{ matrix.chunk.id }}"
+          path: "/nix"
+          # Only main saves snapshots, so a PR run can never leave a
+          # broken store behind for everyone else.
+          commit: "${{ github.ref == 'refs/heads/main' }}"
+      # The sticky disk's post step unmounts /nix to save the snapshot, and
+      # the multi-user nix-daemon keeps the mount busy. Post steps run in
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
+      # trims the store: nothing else bounds its size, and a disk mounted on
+      # every run never reaches Blacksmith's 7-day eviction.
+      - name: "Stop nix-daemon before the snapshot"
+        if: runner.os == 'Linux'
+        uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
+        with:
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
       - name: "Setup Tailscale"
@@ -331,7 +371,7 @@ jobs:
 
   x86_64-darwin:
     name: "${{ needs.discover.outputs.is_publish == 'true' && 'Publish' || 'Build' }} '${{ matrix.chunk.id }}' (x86_64-darwin)"
-    runs-on: "ubuntu-latest"
+    runs-on: "blacksmith-4vcpu-ubuntu-2404"
     timeout-minutes: 90
     needs: ["discover"]
     if: needs.discover.outputs.x86_64-darwin != '[]'
@@ -346,6 +386,26 @@ jobs:
         with:
           fetch-depth: 0
           filter: "blob:none"
+      - name: "Mount Nix store"
+        uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
+        with:
+          key: "${{ github.repository }}-nix-${{ github.job }}-${{ runner.arch }}-${{ matrix.chunk.id }}"
+          path: "/nix"
+          # Only main saves snapshots, so a PR run can never leave a
+          # broken store behind for everyone else.
+          commit: "${{ github.ref == 'refs/heads/main' }}"
+      # The sticky disk's post step unmounts /nix to save the snapshot, and
+      # the multi-user nix-daemon keeps the mount busy. Post steps run in
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
+      # trims the store: nothing else bounds its size, and a disk mounted on
+      # every run never reaches Blacksmith's 7-day eviction.
+      - name: "Stop nix-daemon before the snapshot"
+        if: runner.os == 'Linux'
+        uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
+        with:
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
       - name: "Setup Tailscale"
@@ -395,7 +455,7 @@ jobs:
 
   x86_64-linux:
     name: "${{ needs.discover.outputs.is_publish == 'true' && 'Publish' || 'Build' }} '${{ matrix.chunk.id }}' (x86_64-linux)"
-    runs-on: "ubuntu-latest"
+    runs-on: "blacksmith-4vcpu-ubuntu-2404"
     timeout-minutes: 90
     needs: ["discover"]
     if: needs.discover.outputs.x86_64-linux != '[]'
@@ -410,6 +470,26 @@ jobs:
         with:
           fetch-depth: 0
           filter: "blob:none"
+      - name: "Mount Nix store"
+        uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
+        with:
+          key: "${{ github.repository }}-nix-${{ github.job }}-${{ runner.arch }}-${{ matrix.chunk.id }}"
+          path: "/nix"
+          # Only main saves snapshots, so a PR run can never leave a
+          # broken store behind for everyone else.
+          commit: "${{ github.ref == 'refs/heads/main' }}"
+      # The sticky disk's post step unmounts /nix to save the snapshot, and
+      # the multi-user nix-daemon keeps the mount busy. Post steps run in
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
+      # trims the store: nothing else bounds its size, and a disk mounted on
+      # every run never reaches Blacksmith's 7-day eviction.
+      - name: "Stop nix-daemon before the snapshot"
+        if: runner.os == 'Linux'
+        uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
+        with:
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
       - name: "Setup Tailscale"
@@ -525,7 +605,7 @@ jobs:
     # even if a leg fails — data.json falls back to prior metrics.
     needs: ["discover", "aarch64-darwin", "aarch64-linux", "x86_64-darwin", "x86_64-linux"]
     if: always() && needs.discover.result == 'success'
-    runs-on: "ubuntu-latest"
+    runs-on: "blacksmith-4vcpu-ubuntu-2404"
     timeout-minutes: 30
     # Serialize the site/deploy half (gh-pages) per ref. A single global
     # group means every PR's site job lands in the same queue; GitHub keeps
@@ -549,6 +629,26 @@ jobs:
         uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
         with:
           fetch-depth: 0
+      - name: "Mount Nix store"
+        uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
+        with:
+          key: "${{ github.repository }}-nix-${{ github.job }}-${{ runner.arch }}"
+          path: "/nix"
+          # Only main saves snapshots, so a PR run can never leave a
+          # broken store behind for everyone else.
+          commit: "${{ github.ref == 'refs/heads/main' }}"
+      # The sticky disk's post step unmounts /nix to save the snapshot, and
+      # the multi-user nix-daemon keeps the mount busy. Post steps run in
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
+      # trims the store: nothing else bounds its size, and a disk mounted on
+      # every run never reaches Blacksmith's 7-day eviction.
+      - name: "Stop nix-daemon before the snapshot"
+        if: runner.os == 'Linux'
+        uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
+        with:
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         # Required so the run steps' `flox activate -d .website` works.
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
@@ -666,11 +766,31 @@ jobs:
     name: "All skills + agents + audit tools coexist in one Flox env"
     needs: ["discover", "aarch64-darwin", "aarch64-linux", "x86_64-darwin", "x86_64-linux"]
     if: always() && needs.discover.result == 'success' && needs.discover.outputs.is_publish == 'true'
-    runs-on: "ubuntu-latest"
+    runs-on: "blacksmith-4vcpu-ubuntu-2404"
     timeout-minutes: 60
     steps:
       - name: "Checkout"
         uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
+      - name: "Mount Nix store"
+        uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
+        with:
+          key: "${{ github.repository }}-nix-${{ github.job }}-${{ runner.arch }}"
+          path: "/nix"
+          # Only main saves snapshots, so a PR run can never leave a
+          # broken store behind for everyone else.
+          commit: "${{ github.ref == 'refs/heads/main' }}"
+      # The sticky disk's post step unmounts /nix to save the snapshot, and
+      # the multi-user nix-daemon keeps the mount busy. Post steps run in
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
+      # trims the store: nothing else bounds its size, and a disk mounted on
+      # every run never reaches Blacksmith's 7-day eviction.
+      - name: "Stop nix-daemon before the snapshot"
+        if: runner.os == 'Linux'
+        uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
+        with:
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
       - name: "Setup Tailscale"
