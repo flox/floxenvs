@@ -241,18 +241,7 @@ jobs:
         if: runner.os == 'Linux'
         uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
         with:
-          post: |
-            if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-              # Build outputs are not GC roots, so a full GC would empty the
-              # cache. Only collect once /nix is 75% full, down to about half.
-              read -r size used < <(df -B1 --output=size,used /nix | tail -1)
-              if [ "$used" -gt $(( size * 75 / 100 )) ]; then
-                sudo /nix/var/nix/profiles/default/bin/nix-store --gc \
-                  --max-freed $(( used - size / 2 )) || true
-              fi
-            fi
-            sudo systemctl stop nix-daemon.socket nix-daemon.service 2>/dev/null || true
-            sudo pkill -9 nix-daemon 2>/dev/null || true
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
       - name: "Setup Tailscale"
@@ -340,18 +329,7 @@ jobs:
         if: runner.os == 'Linux'
         uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
         with:
-          post: |
-            if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-              # Build outputs are not GC roots, so a full GC would empty the
-              # cache. Only collect once /nix is 75% full, down to about half.
-              read -r size used < <(df -B1 --output=size,used /nix | tail -1)
-              if [ "$used" -gt $(( size * 75 / 100 )) ]; then
-                sudo /nix/var/nix/profiles/default/bin/nix-store --gc \
-                  --max-freed $(( used - size / 2 )) || true
-              fi
-            fi
-            sudo systemctl stop nix-daemon.socket nix-daemon.service 2>/dev/null || true
-            sudo pkill -9 nix-daemon 2>/dev/null || true
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
       - name: "Setup Tailscale"
@@ -439,18 +417,7 @@ jobs:
         if: runner.os == 'Linux'
         uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
         with:
-          post: |
-            if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-              # Build outputs are not GC roots, so a full GC would empty the
-              # cache. Only collect once /nix is 75% full, down to about half.
-              read -r size used < <(df -B1 --output=size,used /nix | tail -1)
-              if [ "$used" -gt $(( size * 75 / 100 )) ]; then
-                sudo /nix/var/nix/profiles/default/bin/nix-store --gc \
-                  --max-freed $(( used - size / 2 )) || true
-              fi
-            fi
-            sudo systemctl stop nix-daemon.socket nix-daemon.service 2>/dev/null || true
-            sudo pkill -9 nix-daemon 2>/dev/null || true
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
       - name: "Setup Tailscale"
@@ -538,18 +505,7 @@ jobs:
         if: runner.os == 'Linux'
         uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
         with:
-          post: |
-            if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-              # Build outputs are not GC roots, so a full GC would empty the
-              # cache. Only collect once /nix is 75% full, down to about half.
-              read -r size used < <(df -B1 --output=size,used /nix | tail -1)
-              if [ "$used" -gt $(( size * 75 / 100 )) ]; then
-                sudo /nix/var/nix/profiles/default/bin/nix-store --gc \
-                  --max-freed $(( used - size / 2 )) || true
-              fi
-            fi
-            sudo systemctl stop nix-daemon.socket nix-daemon.service 2>/dev/null || true
-            sudo pkill -9 nix-daemon 2>/dev/null || true
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
       - name: "Setup Tailscale"
@@ -716,18 +672,7 @@ jobs:
         if: runner.os == 'Linux'
         uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
         with:
-          post: |
-            if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-              # Build outputs are not GC roots, so a full GC would empty the
-              # cache. Only collect once /nix is 75% full, down to about half.
-              read -r size used < <(df -B1 --output=size,used /nix | tail -1)
-              if [ "$used" -gt $(( size * 75 / 100 )) ]; then
-                sudo /nix/var/nix/profiles/default/bin/nix-store --gc \
-                  --max-freed $(( used - size / 2 )) || true
-              fi
-            fi
-            sudo systemctl stop nix-daemon.socket nix-daemon.service 2>/dev/null || true
-            sudo pkill -9 nix-daemon 2>/dev/null || true
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         # Required so the run steps' `flox activate -d .website` works.
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
@@ -874,18 +819,7 @@ jobs:
         if: runner.os == 'Linux'
         uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
         with:
-          post: |
-            if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-              # Build outputs are not GC roots, so a full GC would empty the
-              # cache. Only collect once /nix is 75% full, down to about half.
-              read -r size used < <(df -B1 --output=size,used /nix | tail -1)
-              if [ "$used" -gt $(( size * 75 / 100 )) ]; then
-                sudo /nix/var/nix/profiles/default/bin/nix-store --gc \
-                  --max-freed $(( used - size / 2 )) || true
-              fi
-            fi
-            sudo systemctl stop nix-daemon.socket nix-daemon.service 2>/dev/null || true
-            sudo pkill -9 nix-daemon 2>/dev/null || true
+          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
       - name: "Install flox"
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
       - name: "Setup Tailscale"
