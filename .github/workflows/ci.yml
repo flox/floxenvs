@@ -669,12 +669,6 @@ jobs:
           echo "env x86_64-linux supported: $ENV_LINUX"
           echo "demo x86_64-linux supported: $DEMO_LINUX"
 
-      - name: "Create Nix store mount point"
-        if: steps.linux_support.outputs.env_linux == 'true' || steps.linux_support.outputs.demo_linux == 'true'
-        run: |
-          sudo mkdir -p /nix/store
-          sudo chmod -R 777 /nix
-
       - name: "Mount Nix store"
         if: steps.linux_support.outputs.env_linux == 'true' || steps.linux_support.outputs.demo_linux == 'true'
         uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
@@ -687,9 +681,9 @@ jobs:
 
       # The sticky disk's post step unmounts /nix to save the snapshot, and
       # the multi-user nix-daemon keeps the mount busy. Post steps run in
-      # reverse order, so registering the stop here runs it after
-      # configure-nix-action's cache push (which needs the daemon) and right
-      # before the unmount. On main, the only branch that saves, it first
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
       # trims the store: nothing else bounds its size, and a disk mounted on
       # every run never reaches Blacksmith's 7-day eviction.
       - name: "Stop nix-daemon before the snapshot"
@@ -741,4 +735,3 @@ jobs:
   # "CI Packages" workflow's `site` job — fragments are built once there
   # and audited from that same build — so ci.yml no longer triggers a
   # separate Website workflow.
-

@@ -74,15 +74,10 @@ jobs:
       - name: "Checkout"
         uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
 
-      - name: "Create Nix store mount point"
-        run: |
-          sudo mkdir -p /nix/store
-          sudo chmod -R 777 /nix
-
       - name: "Mount Nix store"
         uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
         with:
-          key: "${{ github.repository }}-nix-${{ github.job }}-${{ runner.arch }}"
+          key: "${{ github.repository }}-nix-upgrade-pkgs-${{ runner.arch }}"
           path: "/nix"
           # Only main saves snapshots, so a PR run can never leave a
           # broken store behind for everyone else.
@@ -90,9 +85,9 @@ jobs:
 
       # The sticky disk's post step unmounts /nix to save the snapshot, and
       # the multi-user nix-daemon keeps the mount busy. Post steps run in
-      # reverse order, so registering the stop here runs it after
-      # configure-nix-action's cache push (which needs the daemon) and right
-      # before the unmount. On main, the only branch that saves, it first
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
       # trims the store: nothing else bounds its size, and a disk mounted on
       # every run never reaches Blacksmith's 7-day eviction.
       - name: "Stop nix-daemon before the snapshot"
@@ -134,4 +129,3 @@ jobs:
 
             Created by [Upgrade Packages workflow](https://github.com/flox/floxenvs/actions/workflows/upgrade_pkgs.yml).
           labels: "team-developer-support"
-

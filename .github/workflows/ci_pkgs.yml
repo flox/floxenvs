@@ -218,10 +218,6 @@ jobs:
         with:
           fetch-depth: 0
           filter: "blob:none"
-      - name: "Create Nix store mount point"
-        run: |
-          sudo mkdir -p /nix/store
-          sudo chmod -R 777 /nix
       - name: "Mount Nix store"
         uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
         with:
@@ -232,9 +228,9 @@ jobs:
           commit: "${{ github.ref == 'refs/heads/main' }}"
       # The sticky disk's post step unmounts /nix to save the snapshot, and
       # the multi-user nix-daemon keeps the mount busy. Post steps run in
-      # reverse order, so registering the stop here runs it after
-      # configure-nix-action's cache push (which needs the daemon) and right
-      # before the unmount. On main, the only branch that saves, it first
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
       # trims the store: nothing else bounds its size, and a disk mounted on
       # every run never reaches Blacksmith's 7-day eviction.
       - name: "Stop nix-daemon before the snapshot"
@@ -306,10 +302,6 @@ jobs:
         with:
           fetch-depth: 0
           filter: "blob:none"
-      - name: "Create Nix store mount point"
-        run: |
-          sudo mkdir -p /nix/store
-          sudo chmod -R 777 /nix
       - name: "Mount Nix store"
         uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
         with:
@@ -320,9 +312,9 @@ jobs:
           commit: "${{ github.ref == 'refs/heads/main' }}"
       # The sticky disk's post step unmounts /nix to save the snapshot, and
       # the multi-user nix-daemon keeps the mount busy. Post steps run in
-      # reverse order, so registering the stop here runs it after
-      # configure-nix-action's cache push (which needs the daemon) and right
-      # before the unmount. On main, the only branch that saves, it first
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
       # trims the store: nothing else bounds its size, and a disk mounted on
       # every run never reaches Blacksmith's 7-day eviction.
       - name: "Stop nix-daemon before the snapshot"
@@ -394,10 +386,6 @@ jobs:
         with:
           fetch-depth: 0
           filter: "blob:none"
-      - name: "Create Nix store mount point"
-        run: |
-          sudo mkdir -p /nix/store
-          sudo chmod -R 777 /nix
       - name: "Mount Nix store"
         uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
         with:
@@ -408,9 +396,9 @@ jobs:
           commit: "${{ github.ref == 'refs/heads/main' }}"
       # The sticky disk's post step unmounts /nix to save the snapshot, and
       # the multi-user nix-daemon keeps the mount busy. Post steps run in
-      # reverse order, so registering the stop here runs it after
-      # configure-nix-action's cache push (which needs the daemon) and right
-      # before the unmount. On main, the only branch that saves, it first
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
       # trims the store: nothing else bounds its size, and a disk mounted on
       # every run never reaches Blacksmith's 7-day eviction.
       - name: "Stop nix-daemon before the snapshot"
@@ -482,10 +470,6 @@ jobs:
         with:
           fetch-depth: 0
           filter: "blob:none"
-      - name: "Create Nix store mount point"
-        run: |
-          sudo mkdir -p /nix/store
-          sudo chmod -R 777 /nix
       - name: "Mount Nix store"
         uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
         with:
@@ -496,9 +480,9 @@ jobs:
           commit: "${{ github.ref == 'refs/heads/main' }}"
       # The sticky disk's post step unmounts /nix to save the snapshot, and
       # the multi-user nix-daemon keeps the mount busy. Post steps run in
-      # reverse order, so registering the stop here runs it after
-      # configure-nix-action's cache push (which needs the daemon) and right
-      # before the unmount. On main, the only branch that saves, it first
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
       # trims the store: nothing else bounds its size, and a disk mounted on
       # every run never reaches Blacksmith's 7-day eviction.
       - name: "Stop nix-daemon before the snapshot"
@@ -612,7 +596,6 @@ jobs:
           if-no-files-found: "warn"
 
   # ── Site: collect metrics, build data.json, deploy (main only) ──
-
   site:
     # ci.yml's "Wait Pkgs" matches this name to recognize a superseded
     # deploy; rename it there too.
@@ -646,13 +629,6 @@ jobs:
         uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
         with:
           fetch-depth: 0
-      - name: "Create Nix store mount point"
-        # Explicit plain shell: the job's default shell is
-        # `flox activate`, but flox isn't installed yet here.
-        shell: "bash -e {0}"
-        run: |
-          sudo mkdir -p /nix/store
-          sudo chmod -R 777 /nix
       - name: "Mount Nix store"
         uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
         with:
@@ -663,9 +639,9 @@ jobs:
           commit: "${{ github.ref == 'refs/heads/main' }}"
       # The sticky disk's post step unmounts /nix to save the snapshot, and
       # the multi-user nix-daemon keeps the mount busy. Post steps run in
-      # reverse order, so registering the stop here runs it after
-      # configure-nix-action's cache push (which needs the daemon) and right
-      # before the unmount. On main, the only branch that saves, it first
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
       # trims the store: nothing else bounds its size, and a disk mounted on
       # every run never reaches Blacksmith's 7-day eviction.
       - name: "Stop nix-daemon before the snapshot"
@@ -786,7 +762,6 @@ jobs:
   #    matrix already gates each package on PRs. always() keeps it independent
   #    of a single leg failing. coexist-check.sh builds every package from
   #    source and installs each ./result-<pkg> into one throwaway env.
-
   coexist:
     name: "All skills + agents + audit tools coexist in one Flox env"
     needs: ["discover", "aarch64-darwin", "aarch64-linux", "x86_64-darwin", "x86_64-linux"]
@@ -796,10 +771,6 @@ jobs:
     steps:
       - name: "Checkout"
         uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
-      - name: "Create Nix store mount point"
-        run: |
-          sudo mkdir -p /nix/store
-          sudo chmod -R 777 /nix
       - name: "Mount Nix store"
         uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
         with:
@@ -810,9 +781,9 @@ jobs:
           commit: "${{ github.ref == 'refs/heads/main' }}"
       # The sticky disk's post step unmounts /nix to save the snapshot, and
       # the multi-user nix-daemon keeps the mount busy. Post steps run in
-      # reverse order, so registering the stop here runs it after
-      # configure-nix-action's cache push (which needs the daemon) and right
-      # before the unmount. On main, the only branch that saves, it first
+      # reverse order, so registering the stop here runs it after the later
+      # setup steps' post steps (where a job has configure-nix-action, its
+      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
       # trims the store: nothing else bounds its size, and a disk mounted on
       # every run never reaches Blacksmith's 7-day eviction.
       - name: "Stop nix-daemon before the snapshot"
@@ -847,4 +818,3 @@ jobs:
           FLOX_FLOXHUB_TOKEN: "${{ secrets.MANAGED_FLOX_FLOXHUB_TOKEN }}"
         run: |
           bash scripts/coexist-check.sh
-
