@@ -75,7 +75,7 @@ jobs:
         uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
 
       - name: "Mount Nix store"
-        uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
+        uses: "useblacksmith/stickydisk@61dac6a8aa5927f7d3343d9dbdc8153787d08a1c" # v1
         with:
           key: "${{ github.repository }}-nix-upgrade-pkgs-${{ runner.arch }}"
           path: "/nix"
@@ -97,7 +97,7 @@ jobs:
           post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
 
       - name: "Install flox"
-        uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
+        uses: "flox/install-flox-action@5bb9eaaffbeaa699a8251a1ae21ecf4c8e0e37d4" # v2.7.0
 
       - name: "Run update script"
         env:
@@ -112,7 +112,7 @@ jobs:
 
       - name: "Create Pull Request"
         id: "create-pr"
-        uses: "peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1" # v8
+        uses: "peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1" # v8
         with:
           token: "${{ secrets.MANAGED_FLOXBOT_GITHUB_ACCESS_TOKEN_REPO_SCOPE }}"
           add-paths: |
