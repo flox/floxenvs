@@ -54,6 +54,18 @@ flox-agent everywhere the activation reaches: an interactive
 shell, `flox activate -- claude`, and tmux panes or agent-deck
 sessions started from an activated shell.
 
+Under a launch of Claude Code the wrapper runs Claude Code
+itself instead. flox-agent sets `AGENT_STACKS` and hands the
+plugins down in `CLAUDE_CODE_PLUGIN_DIRS`, and when both are
+set the wrapper runs the next `claude` on `PATH` (exit 127 if
+there is none). That is the case when `flox-agent launch
+claude` is run by hand, finds the wrapper first on `PATH` and
+starts it as Claude Code, and when `claude` is typed in a
+session's shell; launching again there would nest a second
+launch in the first. A launch of another harness, such as
+codex or agent-deck, hands down no Claude Code plugins, so
+`claude` in its shells still launches.
+
 Arguments go to Claude Code unchanged:
 
 ```bash

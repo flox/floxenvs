@@ -9,7 +9,7 @@ Claude Code, started through flox-agent so it loads the environment's agent plug
 # Include it in your own manifest:
 #
 #   [include]
-#   environments = ["flox/claude"]
+#   environments = [{ remote = "flox/claude" }]
 #
 # Then `claude` starts Claude Code through
 # `flox-agent launch claude`, with every agent plugin
@@ -29,6 +29,16 @@ on-activate = '''
 # wrapper drops its own directory from PATH before the
 # exec; otherwise flox-agent would find the wrapper again
 # and loop.
+#
+# A launch of Claude Code sets AGENT_STACKS and hands the
+# plugins down in CLAUDE_CODE_PLUGIN_DIRS. Both are set
+# when `flox-agent launch claude`, run by hand, finds the
+# wrapper first on PATH and starts it as Claude Code, and
+# when `claude` is typed in a session's shell. The wrapper
+# then runs the next `claude` on PATH itself, since
+# launching again would nest a second launch in the first.
+# A launch of another harness (codex, agent-deck) sets only
+# AGENT_STACKS, so `claude` in its shells still launches.
 claude_bin="$FLOX_ENV_CACHE/claude/bin"
 mkdir -p "$claude_bin"
 cat > "$claude_bin/claude.$$" <<'EOF'
@@ -47,8 +57,14 @@ for entry in $PATH; do
 done
 IFS=$old_ifs
 PATH=$path
-AGENT_STACKS_WRAPPED=1
-export PATH AGENT_STACKS_WRAPPED
+export PATH
+if [ -n "${AGENT_STACKS:-}" ] && [ -n "${CLAUDE_CODE_PLUGIN_DIRS+set}" ]; then
+  if ! command -v claude >/dev/null 2>&1; then
+    echo "claude: no Claude Code on PATH besides $0" >&2
+    exit 127
+  fi
+  exec claude "$@"
+fi
 exec flox-agent launch claude -- "$@"
 EOF
 chmod +x "$claude_bin/claude.$$"
