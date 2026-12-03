@@ -61,6 +61,37 @@ claude --version
 claude plugin list
 ```
 
+## First activation
+
+The first time an environment that includes `flox/claude` is
+activated in a terminal, the hook says what to do next, on
+stderr:
+
+```text
+This environment starts Claude Code with 3 agent plugins: type 'claude'.
+Run 'flox-agent list' to see what it loads.
+```
+
+The number is the count of agent plugins in the environment;
+with none, the first line is
+`This environment starts Claude Code: type 'claude'.`
+
+The hint shows once per environment: after printing it, the
+hook writes `$FLOX_ENV_CACHE/claude/hint-shown`, and a FloxHub
+environment, a directory environment and the default
+environment each have their own cache. Without a terminal on
+stderr (`flox activate -- cmd` in a script, CI, an agent's
+shell) the hook prints nothing and writes no marker, so the
+hint still shows on the first activation in a terminal. The
+hook runs when an activation starts, so a shell that joins an
+activation already running does not print it either.
+
+To see it again, delete the marker from an activated shell:
+
+```bash
+rm "$FLOX_ENV_CACHE/claude/hint-shown"
+```
+
 ## See also
 
 - [claude-demo](../claude-demo/) — interactive demo

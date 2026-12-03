@@ -55,6 +55,31 @@ chmod +x "$claude_bin/claude.$$"
 mv -f "$claude_bin/claude.$$" "$claude_bin/claude"
 export PATH="$claude_bin:$PATH"
 unset claude_bin
+
+# Someone activating a stack for the first time gets two lines
+# on what to do next, once per environment: the marker lives in
+# the cache of the environment being activated. Only a terminal
+# gets them, and the marker is written only when they were
+# printed, so `flox activate -- cmd` in a script, CI or an
+# agent's shell prints nothing and the hint still shows on the
+# first activation in a terminal.
+claude_hint="$FLOX_ENV_CACHE/claude/hint-shown"
+if [ -t 2 ] && [ ! -e "$claude_hint" ]; then
+  claude_plugins=0
+  for claude_plugin in "$FLOX_ENV"/share/agent-plugins/*/plugin.json; do
+    [ -e "$claude_plugin" ] && claude_plugins=$((claude_plugins + 1))
+  done
+  case $claude_plugins in
+    0) claude_with= ;;
+    1) claude_with=" with 1 agent plugin" ;;
+    *) claude_with=" with $claude_plugins agent plugins" ;;
+  esac
+  echo "This environment starts Claude Code$claude_with: type 'claude'." >&2
+  echo "Run 'flox-agent list' to see what it loads." >&2
+  : > "$claude_hint"
+  unset claude_plugins claude_plugin claude_with
+fi
+unset claude_hint
 '''
 
 # A shell that runs the profile scripts (an interactive
