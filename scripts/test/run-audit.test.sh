@@ -171,7 +171,7 @@ assert_eq "manifest name and description" "humanizer|Humanize text." \
 assert_eq "no .claude-plugin manifest: no description" "second|false" \
   "$(jq -r '"\(.name)|\(has("description"))"' "$TMP/second-plugin.json")"
 
-# ── metrics.json in the site schema ───────────────────────────────────
+# ── metrics.json shape ────────────────────────────────────────────────
 for dim in quality reliability security impact identity; do
   present=$(jq "has(\"$dim\")" "$sk" 2>/dev/null || echo false)
   assert_eq "skill section $dim present" "true" "$present"
@@ -179,10 +179,10 @@ done
 assert_eq "identity" "skill|skills-humanizer" \
   "$(jq -r '"\(.identity.kind)|\(.identity.name)"' "$sk")"
 assert_eq "overall is the audit score" "62" "$(jq -r '.overall' "$sk")"
-assert_eq "status not written; the site derives it from overall" "false" \
+assert_eq "status not written; it derives from overall" "false" \
   "$(jq -r 'has("status")' "$sk")"
 assert_eq "security score" "62" "$(jq -r '.security.score' "$sk")"
-assert_eq "scanner shows flox-agent's band as ScannerRow words, worst severity" \
+assert_eq "scanner shows flox-agent's band as Passed/Warnings/Failed, worst severity" \
   "Warnings|HIGH" \
   "$(jq -r '.security.scanners[0] | "\(.status)|\(.level)"' "$sk")"
 assert_eq "findings tallied by severity" "HIGH=2,LOW=1" \
@@ -200,7 +200,7 @@ assert_eq "quality scores warnings (1 warning -> 95)" "95" \
 assert_eq "a check with warnings does not pass" "false" \
   "$(jq -r '.quality.checks[0].pass' "$sk")"
 
-# ── every flox-agent status band maps to a word ScannerRow renders ────
+# ── every flox-agent status band maps to Passed/Warnings/Failed ──────
 for band in "safe:Passed" "caution:Warnings" "incomplete:Warnings" \
             "do not install:Failed"; do
   STUB_STATUS="${band%%:*}" run skills-humanizer >/dev/null

@@ -45,9 +45,9 @@ out=$(printf '.gitleaks.toml\nscripts/lib/metrics-defaults.sh\n' \
 expected=$(printf 'env:claude\npkg:ollama')
 assert_eq "shared-infra -> all items" "$expected" "$out"
 
-out=$(printf '.website/src/components/ItemCard.astro\n' \
+out=$(printf '.audit/.flox/env/manifest.toml\n' \
         | ( cd "$TMP" && REPO_ROOT="$TMP" "$HELPER" ) | sort -u)
-assert_eq "site-only -> no items" "" "$out"
+assert_eq "audit-env-only -> no items" "" "$out"
 
 out=$(printf 'claude/test.sh\n.flox/pkgs/ollama/default.nix\n' \
         | ( cd "$TMP" && REPO_ROOT="$TMP" "$HELPER" ) | sort -u)

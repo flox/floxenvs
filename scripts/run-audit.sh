@@ -2,14 +2,13 @@
 #
 # Audit a single Claude Code skill package: build it (if needed), stage
 # its skill content as Agent Plugins, run `flox-agent audit` on it, and
-# write audit/skill/<name>/metrics.json in the site's metrics schema
-# (.website/src/lib/metricsSchema.ts). flox-agent's own result is kept
+# write audit/skill/<name>/metrics.json. flox-agent's own result is kept
 # beside it as flox-agent-audit.json.
 #
 # When flox-agent cannot audit the package (exit 3: osv.dev unreachable,
 # a scan timed out, a SKILL.md fails validation, ...) this prints a CI
-# warning, writes no metrics, and exits 0, so the site keeps the
-# package's previous metrics instead of the build going red.
+# warning, writes no metrics, and exits 0 instead of turning the build
+# red.
 #
 # This script audits SKILLS ONLY. Other item kinds (env, pkg, agent)
 # are not handled here.
@@ -117,7 +116,7 @@ identity="$(jq -nc --arg name "$NAME" --arg dir "${claude#"$ROOT"/}" \
 
 if [ ${#staged[@]} -eq 0 ]; then
   # Nothing to scan. Record the package as not audited rather than
-  # inventing a score; the site renders status "missing" as no data.
+  # inventing a score; status "missing" means no data.
   jq -n --argjson identity "$identity" '
     {identity: $identity, overall: 0, status: "missing",
      quality: {score: 0, checks: []}, reliability: {},
@@ -141,7 +140,7 @@ if [ "$rc" -eq 3 ]; then
   reason="${reason//%/%25}"
   reason="${reason//$'\r'/%0D}"
   echo "::warning title=audit $NAME::not audited: ${reason//$'\n'/%0A}"
-  echo "no metrics written for $NAME; the site keeps its previous ones" >&2
+  echo "no metrics written for $NAME" >&2
   exit 0
 elif [ "$rc" -ne 0 ]; then
   echo "flox-agent audit failed for $NAME (exit $rc)" >&2
@@ -170,13 +169,11 @@ done
 
 mv "$work/result.json" "$raw_file"
 
-# Map the result into metricsSchema.ts.
-#   - status is not written: ScorePanel derives it from overall with
-#     overallStatus (.website/src/lib/scoring.ts) and reads status only to
-#     spot "missing".
-#   - the scanner row carries flox-agent's status band in the words
-#     ScannerRow.astro renders (Passed / Warnings / Failed), and the worst
-#     severity found as its level.
+# Map the result into metrics.json.
+#   - status is not written: it derives from overall, and only "missing"
+#     (written above) is recorded explicitly.
+#   - the scanner row carries flox-agent's status band as Passed /
+#     Warnings / Failed, and the worst severity found as its level.
 #   - security.cap stays 100: flox-agent scores 100 - risk and caps
 #     nothing, so a "Capped at ..." label would describe a rule that was
 #     not applied. The scanner row's level shows what drove the score.

@@ -1,9 +1,8 @@
 name: "CI Packages"
 
 # One workflow owns the whole per-package lifecycle: build (PRs) /
-# publish (main), audit, and the audit-driven website (data.json +
-# deploy). Fragments are BUILT ONCE here and that same build output is
-# audited — no second build in a separate website workflow.
+# publish (main) and audit. Fragments are BUILT ONCE here and that same
+# build output is audited — no second build.
 
 on:
   push:
@@ -11,13 +10,13 @@ on:
     paths:
       - ".flox/**"
       - "scripts/**"
-      - ".website/**"
+      - ".audit/**"
       - ".github/workflows/ci_pkgs.yml"
   pull_request:
     paths:
       - ".flox/**"
       - "scripts/**"
-      - ".website/**"
+      - ".audit/**"
       - ".github/workflows/ci_pkgs.yml"
   workflow_dispatch:
     inputs:
@@ -29,7 +28,7 @@ on:
         type: string
       items:
         description: >
-          Audit scope for envs/site: "all" | "changed" |
+          Audit scope for envs: "all" | "changed" |
           "<kind>:<name>,...".
         required: false
         default: "all"
@@ -42,7 +41,6 @@ on:
 
 permissions:
   contents: "write"
-  pages: "write"
   id-token: "write"
 
 env:
@@ -565,20 +563,20 @@ jobs:
       # fragments) — gated on the chunk containing any skills-* member;
       # the loop below re-checks per package. Everything else is
       # built/published, not audited.
-      # Realizing the .website env normally takes ~17s, but under load
+      # Realizing the .audit env normally takes ~17s, but under load
       # (the nightly bot PR wave) substitution sometimes stalls with
       # zero output until the 90-minute job timeout cancels the run.
       # Health-check the activation first with a hard 1-minute bound and
       # three attempts — a stall costs 3 minutes and a clear error, not
       # 90 silent ones.
-      - name: "Warm .website env (bounded)"
+      - name: "Warm .audit env (bounded)"
         if: ${{ contains(matrix.chunk.pkgs, 'skills-') }}
         uses: "nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60" # v4.0.0
         with:
           timeout_minutes: 1
           max_attempts: 3
           retry_wait_seconds: 10
-          command: "flox activate -d .website -- true"
+          command: "flox activate -d .audit -- true"
       - name: "Audit fragment content"
         if: ${{ contains(matrix.chunk.pkgs, 'skills-') }}
         # Backstop for the audit run itself — the env is already
@@ -589,9 +587,9 @@ jobs:
         timeout-minutes: 60
         # Fragments are content-audited from the build above; run-audit.sh
         # reuses result-<pkg> and runs `flox-agent audit`. flox-agent and
-        # skillspector live in the .website env, which this step
+        # skillspector live in the .audit env, which this step
         # activates, not in the root env that `flox build` uses.
-        shell: "flox activate -d .website -- bash -e {0}"
+        shell: "flox activate -d .audit -- bash -e {0}"
         run: |
           set -euo pipefail
           failed=()
@@ -611,183 +609,17 @@ jobs:
         uses: "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a" # v7
         with:
           # One artifact per chunk; it holds <pkg>/metrics.json for every
-          # audited package (the site job globs them out). A package
-          # flox-agent could not audit writes nothing (run-audit.sh warns
-          # and the site keeps its prior metrics), so a chunk can
-          # legitimately have none.
+          # audited package. A package flox-agent could not audit writes
+          # nothing (run-audit.sh warns), so a chunk can legitimately
+          # have none.
           name: "metrics-skill-${{ matrix.chunk.id }}"
           path: "audit/skill/"
           if-no-files-found: "warn"
 
-  # ── Site: collect metrics, build data.json, deploy (main only) ──
-  site:
-    # ci.yml's "Wait Pkgs" matches this name to recognize a superseded
-    # deploy; rename it there too.
-    name: "Build + deploy site"
-    # Wait on every system leg (not just x86_64-linux) so the site builds
-    # only after all builds/publishes settle. always() keeps it running
-    # even if a leg fails — data.json falls back to prior metrics.
-    needs: ["discover", "aarch64-darwin", "aarch64-linux", "x86_64-darwin", "x86_64-linux"]
-    if: always() && needs.discover.result == 'success'
-    runs-on: "blacksmith-4vcpu-ubuntu-2404"
-    timeout-minutes: 30
-    # Serialize the site/deploy half (gh-pages) per ref. A single global
-    # group means every PR's site job lands in the same queue; GitHub keeps
-    # only one running + one pending per group and CANCELS the rest, which
-    # cancels the whole CI Packages run. Keying the group on github.ref
-    # isolates each PR while still serialising the only ref that actually
-    # deploys (refs/heads/main) against itself. Pushes to main still evict
-    # one another's pending site job; ci.yml's "Wait Pkgs" passes a run
-    # whose only casualty is this job, and that push is not deployed.
-    concurrency:
-      group: "pages-${{ github.ref }}"
-      cancel-in-progress: false
-    # Every run step executes inside the .website flox env (node, jq, …).
-    # Absolute -d path so steps with `working-directory: .website` still
-    # resolve the env relative to the repo root, not their cwd.
-    defaults:
-      run:
-        shell: "flox activate -d ${{ github.workspace }}/.website -- bash -e {0}"
-    steps:
-      - name: "Checkout"
-        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: "Mount Nix store"
-        uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
-        with:
-          key: "${{ github.repository }}-nix-${{ github.job }}-${{ runner.arch }}"
-          path: "/nix"
-          # Only main saves snapshots, so a PR run can never leave a
-          # broken store behind for everyone else.
-          commit: "${{ github.ref == 'refs/heads/main' }}"
-      # The sticky disk's post step unmounts /nix to save the snapshot, and
-      # the multi-user nix-daemon keeps the mount busy. Post steps run in
-      # reverse order, so registering the stop here runs it after the later
-      # setup steps' post steps (where a job has configure-nix-action, its
-      # cache push, which needs the daemon) and right before the unmount. On main, the only branch that saves, it first
-      # trims the store: nothing else bounds its size, and a disk mounted on
-      # every run never reaches Blacksmith's 7-day eviction.
-      - name: "Stop nix-daemon before the snapshot"
-        if: runner.os == 'Linux'
-        uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
-        with:
-          post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
-      # The flox package refuses a Nix store it did not install, and
-      # the VM no longer has the files that show it did.
-      - name: "Restore flox install from the sticky disk"
-        if: runner.os == 'Linux'
-        shell: "bash"
-        run: ".github/scripts/restore-flox-install.sh"
-      - name: "Install flox"
-        # Required so the run steps' `flox activate -d .website` works.
-        uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
-      - name: "Download fresh metrics"
-        uses: "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c" # v8
-        with:
-          pattern: "metrics-*"
-          path: "_metrics_in"
-          merge-multiple: false
-      - name: "Stage fresh metrics"
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          mkdir -p .website/src/content/metrics
-          # Each artifact is metrics-<kind>-<chunkid> and holds
-          # <name>/metrics.json for every audited package in that chunk.
-          for d in _metrics_in/metrics-*; do
-            base=$(basename "$d")        # metrics-<kind>-<chunkid>
-            kind=$(echo "$base" | cut -d- -f2)
-            mkdir -p ".website/src/content/metrics/$kind"
-            for f in "$d"/*/metrics.json; do
-              name=$(basename "$(dirname "$f")")
-              cp "$f" ".website/src/content/metrics/$kind/$name.json"
-            done
-          done
-      - name: "Fetch prior metrics for unchanged items"
-        env:
-          DEPLOY_URL: "https://flox.github.io/floxenvs"
-        run: |
-          set -euo pipefail
-          export REPO_ROOT="$PWD"
-          mapfile -t items < <(bash scripts/list-items.sh)
-          for item in "${items[@]}"; do
-            kind="${item%%:*}"; name="${item##*:}"
-            target=".website/src/content/metrics/$kind/$name.json"
-            [ -f "$target" ] && continue
-            mkdir -p "$(dirname "$target")"
-            # env metrics under /envs/, everything else under /packages/.
-            case "$kind" in
-              env) url="$DEPLOY_URL/envs/$name/metrics.json" ;;
-              *)   url="$DEPLOY_URL/packages/$name/metrics.json" ;;
-            esac
-            if curl -sfL --max-time 10 -o "$target" "$url"; then
-              echo "fetched prior metrics for $item"
-            else
-              rm -f "$target"
-              echo "no prior metrics for $item"
-            fi
-          done
-      - name: "Surface metrics.json into dist for next deploy"
-        run: |
-          set -euo pipefail
-          while IFS= read -r f; do
-            rel="${f#.website/src/content/metrics/}"
-            kind="${rel%%/*}"
-            name="$(basename "${rel#"$kind"/}" .json)"
-            case "$kind" in
-              env) dest=".website/public/envs/$name/metrics.json" ;;
-              *)   dest=".website/public/packages/$name/metrics.json" ;;
-            esac
-            mkdir -p "$(dirname "$dest")"
-            cp "$f" "$dest"
-          done < <(find .website/src/content/metrics -name '*.json')
-      - name: "Install"
-        working-directory: ".website"
-        run: "npm ci"
-      - name: "Build data.json"
-        working-directory: ".website"
-        run: |
-          set -euo pipefail
-          node --experimental-strip-types scripts/build-data-json.mjs --full
-      - name: "Resolve OG font from the .website env"
-        # Inter ships from the .website flox env (the `inter` package), not
-        # apt. $FLOX_ENV resolves to the per-system run dir at activation.
-        run: |
-          set -euo pipefail
-          # share/fonts is a symlink into the nix store, so find needs -L to
-          # descend it. Non-fatal: if no font turns up, the OG route falls
-          # back to reading it directly / a system font — don't fail CI.
-          font="$(find -L "$FLOX_ENV/share/fonts" -iname 'InterVariable.ttf' 2>/dev/null | head -1)"
-          [ -n "$font" ] || font="$(find -L "$FLOX_ENV/share/fonts" -iname '*.ttf' 2>/dev/null | head -1)"
-          if [ -n "$font" ]; then
-            echo "OG_FONT_PATH=$font" >> "$GITHUB_ENV"
-            echo "OG font: $font"
-          else
-            echo "no Inter font in .website env; OG uses its fallback"
-          fi
-      - name: "Build"
-        working-directory: ".website"
-        env:
-          SITE_URL: "${{ vars.SITE_URL || 'https://envs.flox.dev' }}"
-          BASE_PATH: "${{ vars.BASE_PATH || '/' }}"
-        run: "npm run build"
-      - name: "Publish to gh-pages branch"
-        if: ${{ needs.discover.outputs.is_publish == 'true' }}
-        uses: "peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453" # v4
-        with:
-          github_token: "${{ secrets.GITHUB_TOKEN }}"
-          publish_dir: ".website/dist"
-          publish_branch: "gh-pages"
-          enable_jekyll: false
-          user_name: "github-actions[bot]"
-          user_email: "github-actions[bot]@users.noreply.github.com"
-          commit_message: "deploy: ${{ github.sha }}"
-
   # ── Coexistence invariant: every skill + agent + audit tool installs into
   #    ONE Flox env without colliding (the original bug: four python skills
-  #    each shipped bin/python3). Runs after the build matrix, in parallel
-  #    with the site job. PUBLISH RUNS ONLY (push to main / dispatch): it
+  #    each shipped bin/python3). Runs after the build matrix.
+  #    PUBLISH RUNS ONLY (push to main / dispatch): it
   #    builds every package from source, which is too slow for PRs; the build
   #    matrix already gates each package on PRs. always() keeps it independent
   #    of a single leg failing. coexist-check.sh builds every package from

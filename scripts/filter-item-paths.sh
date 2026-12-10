@@ -11,8 +11,7 @@
 #
 # Shared-infra paths trigger "emit all items":
 #   .gitleaks.toml, .semgrep/**, scripts/lib/**,
-#   scripts/run-flox-evals.sh,
-#   .github/workflows/website.yml
+#   scripts/run-flox-evals.sh
 #   flake.nix or flake.lock (envs only)
 #   .flox/env/manifest.toml or manifest.lock (pkgs only)
 #
@@ -31,8 +30,7 @@ while IFS= read -r line; do
   [ -n "$line" ] || continue
   case "$line" in
     .gitleaks.toml|.semgrep/*|\
-    scripts/lib/*|scripts/run-flox-evals.sh|\
-    .github/workflows/website.yml)
+    scripts/lib/*|scripts/run-flox-evals.sh)
       emit_all_envs=true
       emit_all_pkgs=true
       ;;
@@ -52,7 +50,7 @@ while IFS= read -r line; do
         items["skill:$pkg"]=1
       fi
       ;;
-    .website/*|.github/*|scripts/*|.plans/*|.worktrees/*|.gitignore)
+    .audit/*|.github/*|scripts/*|.plans/*|.worktrees/*|.gitignore)
       ;;
     */*)
       top=$(echo "$line" | cut -d/ -f1)

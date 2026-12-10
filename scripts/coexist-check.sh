@@ -60,7 +60,7 @@ TOOLS=(
 #     flox-ai), built in its own repo and consumed from FloxHub — needs
 #     FLOX_FLOXHUB_TOKEN. Must coexist with every skill in one env.
 #   - agent-stacks/skillspector: the audit tool `flox-agent audit` runs
-#     (from the .website env in CI).
+#     (from the .audit env in CI).
 #   - agent-stacks/claude-code, agent-stacks/codex, agent-stacks/opencode,
 #     agent-stacks/pi: agent runtimes that agent-pkgs builds and publishes;
 #     the skills still lay out content for them.
