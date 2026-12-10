@@ -33,7 +33,7 @@ jobs:
         uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
 
       - name: "Install flox"
-        uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
+        uses: "flox/install-flox-action@5bb9eaaffbeaa699a8251a1ae21ecf4c8e0e37d4" # v2.7.0
 
       - name: "Install Nix"
         uses: "DeterminateSystems/nix-installer-action@1d87d45818068401a10cf16bdc5f00b24994a83f" # v22
@@ -250,7 +250,7 @@ jobs:
           ssh-private-key: "${{ secrets.MANAGED_FLOXBOT_SSH_KEY }}"
 
       - name: "Setup Tailscale"
-        uses: "tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd" # v4.2.0
+        uses: "tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c" # v4.4.0
         with:
           oauth-secret: "${{ secrets.MANAGED_TAILSCALE_AUTH_KEY }}"
           tags: "tag:ci"
@@ -321,7 +321,7 @@ jobs:
           ssh-private-key: "${{ secrets.MANAGED_FLOXBOT_SSH_KEY }}"
 
       - name: "Setup Tailscale"
-        uses: "tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd" # v4.2.0
+        uses: "tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c" # v4.4.0
         with:
           oauth-secret: "${{ secrets.MANAGED_TAILSCALE_AUTH_KEY }}"
           tags: "tag:ci"
@@ -390,7 +390,7 @@ jobs:
 
       - name: "Mount Nix store"
         if: runner.os == 'Linux'
-        uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
+        uses: "useblacksmith/stickydisk@61dac6a8aa5927f7d3343d9dbdc8153787d08a1c" # v1
         with:
           key: "${{ github.repository }}-nix-${{ github.job }}-${{ runner.arch }}-${{ inputs.environment }}"
           path: "/nix"
@@ -407,7 +407,7 @@ jobs:
       # every run never reaches Blacksmith's 7-day eviction.
       - name: "Stop nix-daemon before the snapshot"
         if: runner.os == 'Linux'
-        uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
+        uses: "gacts/run-and-post-run@0af4f1e29c809efef1cc51a443b4fbaa7c260414" # v1.5.0
         with:
           post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
 
@@ -418,7 +418,7 @@ jobs:
         shell: "bash"
         run: ".github/scripts/restore-flox-install.sh"
       - name: "Install flox"
-        uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
+        uses: "flox/install-flox-action@5bb9eaaffbeaa699a8251a1ae21ecf4c8e0e37d4" # v2.7.0
 
       - name: "Determine target org"
         id: "org"
@@ -513,7 +513,7 @@ jobs:
 
       - name: "Mount Nix store"
         if: runner.os == 'Linux'
-        uses: "useblacksmith/stickydisk@74f3f01ab1392726dd6ee06904f0452b0ec1e151" # v1
+        uses: "useblacksmith/stickydisk@61dac6a8aa5927f7d3343d9dbdc8153787d08a1c" # v1
         with:
           key: "${{ github.repository }}-nix-${{ github.job }}-${{ runner.arch }}-${{ inputs.environment }}"
           path: "/nix"
@@ -530,7 +530,7 @@ jobs:
       # every run never reaches Blacksmith's 7-day eviction.
       - name: "Stop nix-daemon before the snapshot"
         if: runner.os == 'Linux'
-        uses: "gacts/run-and-post-run@fc6503862aba998e2f2123225ad63c09a92ed46e" # v1.4.5
+        uses: "gacts/run-and-post-run@0af4f1e29c809efef1cc51a443b4fbaa7c260414" # v1.5.0
         with:
           post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
 
@@ -541,7 +541,7 @@ jobs:
         shell: "bash"
         run: ".github/scripts/restore-flox-install.sh"
       - name: "Install flox"
-        uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
+        uses: "flox/install-flox-action@5bb9eaaffbeaa699a8251a1ae21ecf4c8e0e37d4" # v2.7.0
 
       - name: "Determine target org"
         id: "org"
