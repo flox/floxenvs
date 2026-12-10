@@ -100,6 +100,7 @@ jobs:
       # the VM no longer has the files that show it did.
       - name: "Restore flox install from the sticky disk"
         if: runner.os == 'Linux'
+        shell: "bash"
         run: ".github/scripts/restore-flox-install.sh"
       - name: "Install flox"
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
