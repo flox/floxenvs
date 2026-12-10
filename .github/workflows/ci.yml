@@ -692,6 +692,12 @@ jobs:
         with:
           post: ".github/scripts/release-nix-store.sh ${{ github.ref == 'refs/heads/main' && 'trim' || '' }}"
 
+      # The flox package refuses a Nix store it did not install, and
+      # the VM no longer has the files that show it did.
+      - name: "Restore flox install from the sticky disk"
+        if: runner.os == 'Linux'
+        shell: "bash"
+        run: ".github/scripts/restore-flox-install.sh"
       - name: "Install flox"
         if: steps.linux_support.outputs.env_linux == 'true' || steps.linux_support.outputs.demo_linux == 'true'
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # main
