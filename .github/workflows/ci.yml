@@ -674,7 +674,8 @@ jobs:
         run: |
           ENV="${{ matrix.env }}"
           export NIX_CONFIG='extra-experimental-features = nix-command flakes'
-          flox containerize -d "./$ENV"
+          # The runner has both; pin the one the tag and push below use.
+          flox containerize --runtime docker -d "./$ENV"
           tag=$(echo -n "$ENV" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]//g')
           docker tag "$tag:latest" "ghcr.io/flox/floxenvs:$tag-latest"
           docker push "ghcr.io/flox/floxenvs:$tag-latest"
@@ -691,7 +692,8 @@ jobs:
             exit 0
           fi
           export NIX_CONFIG='extra-experimental-features = nix-command flakes'
-          flox containerize -d "./$DEMO"
+          # The runner has both; pin the one the tag and push below use.
+          flox containerize --runtime docker -d "./$DEMO"
           tag=$(echo -n "$DEMO" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]//g')
           docker tag "$tag:latest" "ghcr.io/flox/floxenvs:$tag-latest"
           docker push "ghcr.io/flox/floxenvs:$tag-latest"
