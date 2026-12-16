@@ -135,6 +135,8 @@ jobs:
         uses: "flox/install-flox-action@1128abd73431089ab9d871c893b4e72a729354e1" # v2.6.0
 
       - name: "Upgrade minimal environment"
+        env:
+          FLOX_FLOXHUB_TOKEN: "${{ secrets.MANAGED_FLOX_FLOXHUB_TOKEN }}"
         run: |
           pushd ./${{ matrix.name }}
           flox -vvv upgrade
@@ -142,6 +144,8 @@ jobs:
 
       - name: "Upgrade demo environment"
         if: matrix.has_demo
+        env:
+          FLOX_FLOXHUB_TOKEN: "${{ secrets.MANAGED_FLOX_FLOXHUB_TOKEN }}"
         run: |
           pushd ./${{ matrix.name }}-demo
           # Delete lock to force fresh resolution against
