@@ -54,11 +54,54 @@ flox-agent everywhere the activation reaches: an interactive
 shell, `flox activate -- claude`, and tmux panes or agent-deck
 sessions started from an activated shell.
 
+Under a launch of Claude Code the wrapper runs Claude Code
+itself instead. flox-agent sets `AGENT_STACKS` and hands the
+plugins down in `CLAUDE_CODE_PLUGIN_DIRS`, and when both are
+set the wrapper runs the next `claude` on `PATH` (exit 127 if
+there is none). That is the case when `flox-agent launch
+claude` is run by hand, finds the wrapper first on `PATH` and
+starts it as Claude Code, and when `claude` is typed in a
+session's shell; launching again there would nest a second
+launch in the first. A launch of another harness, such as
+codex or agent-deck, hands down no Claude Code plugins, so
+`claude` in its shells still launches.
+
 Arguments go to Claude Code unchanged:
 
 ```bash
 claude --version
 claude plugin list
+```
+
+## First activation
+
+The first time an environment that includes `flox/claude` is
+activated in a terminal, the hook says what to do next, on
+stderr:
+
+```text
+This environment starts Claude Code with 3 agent plugins: type 'claude'.
+Run 'flox-agent list' to see what it loads.
+```
+
+The number is the count of agent plugins in the environment;
+with none, the first line is
+`This environment starts Claude Code: type 'claude'.`
+
+The hint shows once per environment: after printing it, the
+hook writes `$FLOX_ENV_CACHE/claude/hint-shown`, and a FloxHub
+environment, a directory environment and the default
+environment each have their own cache. Without a terminal on
+stderr (`flox activate -- cmd` in a script, CI, an agent's
+shell) the hook prints nothing and writes no marker, so the
+hint still shows on the first activation in a terminal. The
+hook runs when an activation starts, so a shell that joins an
+activation already running does not print it either.
+
+To see it again, delete the marker from an activated shell:
+
+```bash
+rm "$FLOX_ENV_CACHE/claude/hint-shown"
 ```
 
 ## See also
