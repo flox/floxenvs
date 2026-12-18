@@ -281,6 +281,8 @@ jobs:
 
       - name: "Test environment"
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4
+        env:
+          GITHUB_ACCESS_TOKEN: "${{ secrets.MANAGED_FLOXBOT_GITHUB_ACCESS_TOKEN_REPO_SCOPE }}"
         with:
           timeout_minutes: 15
           max_attempts: 3
@@ -289,13 +291,17 @@ jobs:
               echo "WARN: No test.sh found in ${{ inputs.environment }}"
               exit 0
             fi
+            # The token goes over stdin into NIX_CONFIG, not on the
+            # command line, where any user on the builder can read it
+            # with ps.
+            printf '%s\n' "$GITHUB_ACCESS_TOKEN" | \
             ssh github@$REMOTE_SERVER_ADDRESS \
               -oUserKnownHostsFile=$REMOTE_SERVER_USER_KNOWN_HOSTS_FILE \
-              nix run \
+              'read -r token &&
+               NIX_CONFIG="access-tokens = github.com=$token" exec nix run \
                   --accept-flake-config \
-                  --extra-experimental-features '"nix-command flakes"' \
-                  --option access-tokens "github.com=${{ secrets.MANAGED_FLOXBOT_GITHUB_ACCESS_TOKEN_REPO_SCOPE }}" \
-                  github:flox/floxenvs/${{ github.sha }}#apps.${{ matrix.system }}.run-test -- ${{ inputs.environment }}
+                  --extra-experimental-features "nix-command flakes" \
+                  github:flox/floxenvs/${{ github.sha }}#apps.${{ matrix.system }}.run-test -- ${{ inputs.environment }}'
 
   test-demo:
     name: "Test '${{ inputs.environment }}-demo' on '${{ matrix.system }}'"
@@ -352,6 +358,8 @@ jobs:
 
       - name: "Test environment"
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4
+        env:
+          GITHUB_ACCESS_TOKEN: "${{ secrets.MANAGED_FLOXBOT_GITHUB_ACCESS_TOKEN_REPO_SCOPE }}"
         with:
           timeout_minutes: 15
           max_attempts: 3
@@ -360,13 +368,17 @@ jobs:
               echo "WARN: No test.sh found in ${{ inputs.environment }}-demo"
               exit 0
             fi
+            # The token goes over stdin into NIX_CONFIG, not on the
+            # command line, where any user on the builder can read it
+            # with ps.
+            printf '%s\n' "$GITHUB_ACCESS_TOKEN" | \
             ssh github@$REMOTE_SERVER_ADDRESS \
               -oUserKnownHostsFile=$REMOTE_SERVER_USER_KNOWN_HOSTS_FILE \
-              nix run \
+              'read -r token &&
+               NIX_CONFIG="access-tokens = github.com=$token" exec nix run \
                   --accept-flake-config \
-                  --extra-experimental-features '"nix-command flakes"' \
-                  --option access-tokens "github.com=${{ secrets.MANAGED_FLOXBOT_GITHUB_ACCESS_TOKEN_REPO_SCOPE }}" \
-                  github:flox/floxenvs/${{ github.sha }}#apps.${{ matrix.system }}.run-test -- ${{ inputs.environment }}-demo
+                  --extra-experimental-features "nix-command flakes" \
+                  github:flox/floxenvs/${{ github.sha }}#apps.${{ matrix.system }}.run-test -- ${{ inputs.environment }}-demo'
 
   push:
     name: "Push '${{ inputs.environment }}' to FloxHub"
