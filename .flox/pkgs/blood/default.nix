@@ -6,6 +6,8 @@
   fetchFromGitHub,
   makeWrapper,
   patchelf,
+  bash,
+  coreutils,
   clang,
 }:
 
@@ -21,6 +23,13 @@ let
   platform = stdenv.hostPlatform.system;
   target = platformMap.${platform} or (throw "blood: unsupported system: ${platform}");
   inherit (stdenv.hostPlatform) isLinux;
+
+  # Where Linux distributions keep glibc's loader.
+  systemLoader =
+    if stdenv.hostPlatform.isAarch64 then
+      "/lib/ld-linux-aarch64.so.1"
+    else
+      "/lib64/ld-linux-x86-64.so.2";
 
   # Only read on Linux, to re-seal std-store (see installPhase).
   source = fetchFromGitHub {
@@ -66,7 +75,19 @@ stdenvNoCC.mkDerivation {
     # On Linux, Blood otherwise prefers a libLLVM from the host's /usr/lib,
     # which a Nix-linked process cannot load.
     makeWrapper $out/libexec/blood/blood $out/bin/blood \
-      --set-default BLOOD_CC ${clang}/bin/clang
+      --set-default BLOOD_CC ${if isLinux then "$out/libexec/blood-cc" else "${clang}/bin/clang"}
+  ''
+  # See ./blood-cc.sh: links programs so they also run without Nix.
+  + lib.optionalString isLinux ''
+    install -m755 ${./blood-cc.sh} $out/libexec/blood-cc
+    substituteInPlace $out/libexec/blood-cc \
+      --subst-var-by bash ${bash}/bin/bash \
+      --subst-var-by cc ${clang}/bin/clang \
+      --subst-var-by readelf ${clang.bintools.bintools}/bin/readelf \
+      --subst-var-by readlink ${coreutils}/bin/readlink \
+      --subst-var-by loader ${systemLoader} \
+      --subst-var-by arch ${stdenv.hostPlatform.parsed.cpu.name} \
+      --subst-var-by suffixSalt ${clang.suffixSalt}
   ''
   # The release binary asks for /lib/ld-linux-*.so, which NixOS and Flox
   # containers do not have. Point it at glibc, then let the patched
@@ -101,6 +122,22 @@ stdenvNoCC.mkDerivation {
     cd hello
     $out/bin/blood test
     $out/bin/blood run | grep -F "hello from hello"
+  ''
+  # The sandbox has no system loader, so check the portable link with a
+  # stand-in path: such a program can be inspected here but not started.
+  + lib.optionalString isLinux ''
+    touch $HOME/loader
+    sed "s|^loader=.*|loader=$HOME/loader|" $out/libexec/blood-cc > $HOME/blood-cc
+    chmod +x $HOME/blood-cc
+    # stdenv puts an rpath for $out in NIX_LDFLAGS; users have none.
+    env -u NIX_LDFLAGS BLOOD_CC=$HOME/blood-cc $out/bin/blood build hello.main -o portable
+    readelf -l portable | grep -F "interpreter: $HOME/loader]"
+    if grep -q /nix/store portable; then
+      echo "a program that needs only glibc still refers to /nix/store"
+      exit 1
+    fi
+  ''
+  + ''
     runHook postInstallCheck
   '';
 
