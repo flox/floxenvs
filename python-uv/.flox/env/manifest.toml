@@ -38,8 +38,8 @@ CACHED_INTERP="$(cat "$UV_CACHE/venv.interpreter" \
 
 if [ ! -d "$UV_VENV" ] \
     || [ "$CURRENT_INTERP" != "$CACHED_INTERP" ]; then
-  uv venv -p python3 "$UV_VENV"
-  echo "$CURRENT_INTERP" > "$UV_CACHE/venv.interpreter"
+  uv venv --clear -p "$CURRENT_INTERP" "$UV_VENV" \
+    && echo "$CURRENT_INTERP" > "$UV_CACHE/venv.interpreter"
 fi
 
 unset VIRTUAL_ENV
@@ -52,8 +52,8 @@ if [ "$PYTHON_AUTO_INSTALL" = "true" ] \
   HASH=$(echo "$HASH" | cut -d" " -f1)
   LAST=$(cat "$UV_VENV/.deps_hash" 2>/dev/null)
   if [ "$HASH" != "$LAST" ]; then
-    uv sync
-    echo "$HASH" > "$UV_VENV/.deps_hash"
+    uv sync \
+      && echo "$HASH" > "$UV_VENV/.deps_hash"
   fi
 fi
 '''
