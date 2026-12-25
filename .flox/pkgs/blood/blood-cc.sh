@@ -68,6 +68,8 @@ fi
 
 # Relative relocations would raise the oldest usable glibc to 2.36.
 flags=("-Wl,-z,nopack-relative-relocs")
+# So would two calls in Blood's runtime, to 2.42 (see glibc-compat.c).
+flags+=("@compat@")
 if [ "$kind" = program ]; then
   # The Nix sandbox has no system loader, and NixOS has only a stub that
   # links into the store. A relinked program could not start there.

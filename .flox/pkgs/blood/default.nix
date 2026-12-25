@@ -9,6 +9,7 @@
   bash,
   coreutils,
   clang,
+  apple-sdk,
 }:
 
 let
@@ -22,7 +23,12 @@ let
   };
   platform = stdenv.hostPlatform.system;
   target = platformMap.${platform} or (throw "blood: unsupported system: ${platform}");
-  inherit (stdenv.hostPlatform) isLinux;
+  inherit (stdenv.hostPlatform) isDarwin isLinux;
+
+  # Blood links against the SDK of the Mac's own Xcode or Command Line Tools
+  # unless SDKROOT is set. Use the one our Clang is built for, so results do
+  # not depend on what is installed. A user's own BLOOD_CC picks its own SDK.
+  sdkDefault = ''--run '[ -n "''${BLOOD_CC:-}" ] || export SDKROOT="''${SDKROOT:-${apple-sdk.sdkroot}}"' '';
 
   # Where Linux distributions keep glibc's loader.
   systemLoader =
@@ -75,10 +81,13 @@ stdenvNoCC.mkDerivation {
     # On Linux, Blood otherwise prefers a libLLVM from the host's /usr/lib,
     # which a Nix-linked process cannot load.
     makeWrapper $out/libexec/blood/blood $out/bin/blood \
+      ${lib.optionalString isDarwin sdkDefault} \
       --set-default BLOOD_CC ${if isLinux then "$out/libexec/blood-cc" else "${clang}/bin/clang"}
   ''
   # See ./blood-cc.sh: links programs so they also run without Nix.
   + lib.optionalString isLinux ''
+    ${clang}/bin/clang -O2 -fPIC -c ${./glibc-compat.c} -o glibc-compat.o
+    ar rcs $out/libexec/glibc-compat.a glibc-compat.o
     install -m755 ${./blood-cc.sh} $out/libexec/blood-cc
     substituteInPlace $out/libexec/blood-cc \
       --subst-var-by bash ${bash}/bin/bash \
@@ -86,6 +95,7 @@ stdenvNoCC.mkDerivation {
       --subst-var-by readelf ${clang.bintools.bintools}/bin/readelf \
       --subst-var-by readlink ${coreutils}/bin/readlink \
       --subst-var-by loader ${systemLoader} \
+      --subst-var-by compat $out/libexec/glibc-compat.a \
       --subst-var-by arch ${stdenv.hostPlatform.parsed.cpu.name} \
       --subst-var-by suffixSalt ${clang.suffixSalt}
   ''
@@ -134,6 +144,11 @@ stdenvNoCC.mkDerivation {
     readelf -l portable | grep -F "interpreter: $HOME/loader]"
     if grep -q /nix/store portable; then
       echo "a program that needs only glibc still refers to /nix/store"
+      exit 1
+    fi
+    newest=$(readelf -V portable | grep -oE 'GLIBC_2\.[0-9]+' | sort -Vu | tail -1)
+    if [ "$newest" != GLIBC_2.34 ]; then
+      echo "a simple program needs $newest, not GLIBC_2.34: see glibc-compat.c"
       exit 1
     fi
   ''
