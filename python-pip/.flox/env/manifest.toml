@@ -37,6 +37,7 @@ CACHED_INTERP="$(cat "$PIP_CACHE/venv.interpreter" \
 if [ ! -d "$PIP_VENV" ] \
     || [ "$CURRENT_INTERP" != "$CACHED_INTERP" ]; then
   python3 -m venv --upgrade-deps "$PIP_VENV"
+  rm -f "$PIP_VENV/.deps_hash"
   echo "$CURRENT_INTERP" > "$PIP_CACHE/venv.interpreter"
 fi
 
@@ -50,8 +51,8 @@ if [ "$PYTHON_AUTO_INSTALL" = "true" ] \
   HASH=$(echo "$HASH" | cut -d" " -f1)
   LAST=$(cat "$PIP_VENV/.deps_hash" 2>/dev/null)
   if [ "$HASH" != "$LAST" ]; then
-    pip install -q -r requirements.txt
-    echo "$HASH" > "$PIP_VENV/.deps_hash"
+    pip install -q -r requirements.txt \
+      && echo "$HASH" > "$PIP_VENV/.deps_hash"
   fi
 fi
 '''
