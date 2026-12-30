@@ -34,8 +34,8 @@ export KAFKA_BROKERS="${KAFKA_BROKERS:-${KAFKA_HOST}:${KAFKA_PORT}}"
 
 mkdir -p "$KAFKA_LOG_DIRS"
 
-if [ ! -f "$KAFKA_CONFIG_FILE" ]; then
-  cat > "$KAFKA_CONFIG_FILE" <<EOF
+# Written on every activation so changes in [vars] reach the server.
+cat > "$KAFKA_CONFIG_FILE" <<EOF
 process.roles=broker,controller
 node.id=1
 controller.quorum.voters=1@${KAFKA_HOST}:${KAFKA_CONTROLLER_PORT}
@@ -61,7 +61,6 @@ log.retention.hours=168
 log.segment.bytes=1073741824
 log.retention.check.interval.ms=300000
 EOF
-fi
 
 if [ ! -f "${KAFKA_LOG_DIRS}/meta.properties" ]; then
   CLUSTER_ID="$(kafka-storage.sh random-uuid)"

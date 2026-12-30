@@ -54,13 +54,9 @@ init_fail() {
   exit 1
 }
 
-if [ ! -d "$MYSQL_DATADIR" ]; then
-  SAVED_MYSQL_PWD="$MYSQL_PWD"
-  SAVED_MYSQL_HOST="$MYSQL_HOST"
-
-  mkdir -p "$MYSQL_DATADIR" "$MYSQL_TMPDIR"
-
-  cat > "$MYSQL_CONFIG" <<EOF
+# Written on every activation so changes in [vars] reach the server.
+mkdir -p "$MYSQL_HOME"
+cat > "$MYSQL_CONFIG" <<EOF
 [client]
 port   = $MYSQL_TCP_PORT
 socket = $MYSQL_SOCKET
@@ -76,6 +72,13 @@ bind-address = $MYSQL_HOST
 skip-external-locking
 mysqlx = OFF
 EOF
+
+if [ ! -d "$MYSQL_DATADIR" ]; then
+  SAVED_MYSQL_PWD="$MYSQL_PWD"
+  SAVED_MYSQL_HOST="$MYSQL_HOST"
+
+  mkdir -p "$MYSQL_DATADIR" "$MYSQL_TMPDIR"
+
 
   # Unset MYSQL_PWD and MYSQL_HOST during init.
   # Root has no password after --initialize-insecure, and

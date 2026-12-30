@@ -57,10 +57,9 @@ init_fail() {
   exit 1
 }
 
-if [ ! -d "$MARIADB_DATADIR" ]; then
-  mkdir -p "$MARIADB_DATADIR" "$MARIADB_TMPDIR"
-
-  cat > "$MARIADB_CONFIG" <<EOF
+# Written on every activation so changes in [vars] reach the server.
+mkdir -p "$MARIADB_HOME"
+cat > "$MARIADB_CONFIG" <<EOF
 [client]
 port   = $MARIADB_PORT
 socket = $MARIADB_SOCKET
@@ -75,6 +74,10 @@ tmpdir   = $MARIADB_TMPDIR
 bind-address = $MARIADB_HOST
 skip-external-locking
 EOF
+
+if [ ! -d "$MARIADB_DATADIR" ]; then
+  mkdir -p "$MARIADB_DATADIR" "$MARIADB_TMPDIR"
+
 
   echo "Initializing MariaDB database..." >> "$INIT_LOG"
 
