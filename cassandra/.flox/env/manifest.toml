@@ -46,8 +46,8 @@ if [ "$(semver compare "$CASSANDRA_VERSION" "4.0.0")" != "-1" ]; then
   JVM_OPTS="$JVM_OPTS -Xlog:gc=warning,heap*=warning,age*=warning,safepoint=warning,promotion*=warning"
 fi
 
-if [ ! -f "$CASSANDRA_CONFIG_FILE" ]; then
-  cat > "$CASSANDRA_CONFIG_FILE" <<EOF
+# Written on every activation so changes in [vars] reach the server.
+cat > "$CASSANDRA_CONFIG_FILE" <<EOF
 listen_address: "$CASSANDRA_HOST"
 native_transport_port: "$CASSANDRA_PORT"
 storage_port: "$CASSANDRA_STORAGE_PORT"
@@ -67,7 +67,6 @@ commitlog_sync_batch_window_in_ms: 2
 partitioner: "org.apache.cassandra.dht.Murmur3Partitioner"
 endpoint_snitch: "SimpleSnitch"
 EOF
-fi
 '''
 
 [services]
